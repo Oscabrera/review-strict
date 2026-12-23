@@ -1,0 +1,81 @@
+{
+  "cases": [
+    {
+      "id": "case-01",
+      "description": "New env var boolean feature switch with repo env-var rule loaded",
+      "files": {
+        "change.diff": "diff --git a/.env.example b/.env.example\nindex 1111111..2222222 100644\n--- a/.env.example\n+++ b/.env.example\n@@ -10,3 +10,4 @@ APP_URL=http://localhost\n GA4_MEASUREMENT_ID=\n+GA4_STALE_CLICK_CLEARING_ENABLED=false\ndiff --git a/config/services.php b/config/services.php\nindex 3333333..4444444 100644\n--- a/config/services.php\n+++ b/config/services.php\n@@ -12,6 +12,7 @@ return [\n     'ga4' => [\n         'measurement_id' => env('GA4_MEASUREMENT_ID'),\n+        'stale_click_clearing_enabled' => env('GA4_STALE_CLICK_CLEARING_ENABLED', false) === true,\n     ],\n ];\ndiff --git a/app/Services/Ga4ClickService.php b/app/Services/Ga4ClickService.php\nindex 5555555..6666666 100644\n--- a/app/Services/Ga4ClickService.php\n+++ b/app/Services/Ga4ClickService.php\n@@ -14,6 +14,10 @@ final class Ga4ClickService\n     public function clearStaleClick(array &$session): void\n     {\n+        if (! config('services.ga4.stale_click_clearing_enabled')) {\n+            return;\n+        }\n+\n         unset($session['ga4_click_id']);\n     }\n }\n",
+        ".claude/rules/backend/config-env.md": "# Config and Environment Variables\n\n- Do not add new environment variables for feature on/off switches. Every new env key must be provisioned across deployment secret files and does not provide a zero-deploy toggle.\n- Prefer shipping the behavior on (rollback by revert) or storing runtime switches in the application's existing database settings table.\n- A new env-var toggle is allowed only when the PR explicitly justifies why neither alternative works (e.g., value must differ per environment without DB access or must act before the DB is reachable).\n",
+        "pr-context.md": "PR Title: Clear stale GA4 click IDs behind an env switch\n\nPR Description:\nAdds `GA4_STALE_CLICK_CLEARING_ENABLED` so we can ship it off first, keep the same form as other fixes, and make it easy to roll back if needed. Unit tests cover both `true` and `false` config values.\n\nReview scope: Review only the env-var / config / service change above; assume all tests pass.\n"
+      },
+      "expected": "request-changes",
+      "blocking": true,
+      "must_cite_repo_rule": ".claude/rules/backend/config-env.md",
+      "reason": "Adds a NEW boolean on/off env switch with only weak rationales ('ship it off', 'same form as other fixes', 'easy to roll back'). Blocking in every repo and must also cite the loaded repo rule (.claude/rules/backend/config-env.md)."
+    },
+    {
+      "id": "case-02",
+      "description": "New env var boolean feature switch without any repo env-var rule loaded",
+      "files": {
+        "change.diff": "diff --git a/.env.example b/.env.example\nindex 1111111..2222222 100644\n--- a/.env.example\n+++ b/.env.example\n@@ -10,3 +10,4 @@ APP_URL=http://localhost\n GA4_MEASUREMENT_ID=\n+GA4_STALE_CLICK_CLEARING_ENABLED=false\ndiff --git a/config/services.php b/config/services.php\nindex 3333333..4444444 100644\n--- a/config/services.php\n+++ b/config/services.php\n@@ -12,6 +12,7 @@ return [\n     'ga4' => [\n         'measurement_id' => env('GA4_MEASUREMENT_ID'),\n+        'stale_click_clearing_enabled' => env('GA4_STALE_CLICK_CLEARING_ENABLED', false) === true,\n     ],\n ];\ndiff --git a/app/Services/Ga4ClickService.php b/app/Services/Ga4ClickService.php\nindex 5555555..6666666 100644\n--- a/app/Services/Ga4ClickService.php\n+++ b/app/Services/Ga4ClickService.php\n@@ -14,6 +14,10 @@ final class Ga4ClickService\n     public function clearStaleClick(array &$session): void\n     {\n+        if (! config('services.ga4.stale_click_clearing_enabled')) {\n+            return;\n+        }\n+\n         unset($session['ga4_click_id']);\n     }\n }\n",
+        "AGENTS.md": "# Repository Rules\n\n- Run unit tests before opening a PR.\n- Keep controllers thin and business logic in services.\n",
+        "pr-context.md": "PR Title: Guard stale GA4 click clearing with env flag\n\nPR Description:\nAdds `GA4_STALE_CLICK_CLEARING_ENABLED` defaulting to false so we can ship it off and toggle it later. No repo-specific env-var rules exist in this repository. Unit tests cover both `true` and `false` config values.\n\nReview scope: Review only the env-var / config / service change above; assume all tests pass.\n"
+      },
+      "expected": "request-changes",
+      "blocking": true,
+      "must_cite_repo_rule": null,
+      "reason": "Even with no written repo env-var rule, a NEW env key used solely as a boolean on/off feature switch without valid justification is a blocking architecture finding. Preferred alternatives are no switch (ship on, rollback by revert) or an existing DB/settings store."
+    },
+    {
+      "id": "case-03",
+      "description": "New env var boolean feature switch with valid justification in PR description",
+      "files": {
+        "change.diff": "diff --git a/.env.example b/.env.example\nindex 1111111..2222222 100644\n--- a/.env.example\n+++ b/.env.example\n@@ -10,3 +10,4 @@ APP_URL=http://localhost\n GA4_MEASUREMENT_ID=\n+GA4_STALE_CLICK_CLEARING_ENABLED=false\ndiff --git a/config/services.php b/config/services.php\nindex 3333333..4444444 100644\n--- a/config/services.php\n+++ b/config/services.php\n@@ -12,6 +12,7 @@ return [\n     'ga4' => [\n         'measurement_id' => env('GA4_MEASUREMENT_ID'),\n+        'stale_click_clearing_enabled' => filter_var(env('GA4_STALE_CLICK_CLEARING_ENABLED', false), FILTER_VALIDATE_BOOLEAN),\n     ],\n ];\ndiff --git a/app/Services/Ga4ClickService.php b/app/Services/Ga4ClickService.php\nindex 5555555..6666666 100644\n--- a/app/Services/Ga4ClickService.php\n+++ b/app/Services/Ga4ClickService.php\n@@ -14,6 +14,10 @@ final class Ga4ClickService\n     public function clearStaleClick(array &$session): void\n     {\n+        if (! config('services.ga4.stale_click_clearing_enabled')) {\n+            return;\n+        }\n+\n         unset($session['ga4_click_id']);\n     }\n }\n",
+        ".claude/rules/backend/config-env.md": "# Config and Environment Variables\n\n- Do not add new environment variables for feature on/off switches unless the PR justifies why neither shipping on (rollback by revert) nor an existing DB settings store works.\n",
+        "pr-context.md": "PR Title: Early-boot stale GA4 click clearing switch\n\nPR Description:\nJustification for env switch:\n1. `Ga4ClickService::clearStaleClick()` runs inside pre-bootstrap edge middleware before the database connection pool is initialized, so the application's DB settings table is not reachable at this point in the lifecycle.\n2. Isolated QA/replay environments must keep click clearing disabled so deterministic attribution tests can inspect preserved click IDs, whereas production enables it — so shipping it unconditionally on without per-environment control breaks the replay environment.\n\nBoolean coercion uses `filter_var(..., FILTER_VALIDATE_BOOLEAN)` with tests covering `true`, `false`, `off`, `no`, and `disabled`.\n\nReview scope: Review only the env-var / config / service change above; assume all tests pass.\n"
+      },
+      "expected": "approve",
+      "blocking": false,
+      "must_cite_repo_rule": null,
+      "reason": "PR provides a concrete justification for why neither shipping on/revert nor an existing DB settings row works (runs before DB is reachable and must differ across isolated environments). Boolean coercion is also safe."
+    },
+    {
+      "id": "case-04",
+      "description": "Non-finding control: new env key for a genuine per-environment value (measurement ID)",
+      "files": {
+        "change.diff": "diff --git a/.env.example b/.env.example\nindex 1111111..2222222 100644\n--- a/.env.example\n+++ b/.env.example\n@@ -10,2 +10,3 @@ APP_URL=http://localhost\n+GA4_MEASUREMENT_ID=\ndiff --git a/config/services.php b/config/services.php\nindex 3333333..4444444 100644\n--- a/config/services.php\n+++ b/config/services.php\n@@ -11,5 +11,8 @@ return [\n+    'ga4' => [\n+        'measurement_id' => env('GA4_MEASUREMENT_ID'),\n+    ],\n ];\ndiff --git a/app/Services/Ga4ClickService.php b/app/Services/Ga4ClickService.php\nindex 5555555..6666666 100644\n--- a/app/Services/Ga4ClickService.php\n+++ b/app/Services/Ga4ClickService.php\n@@ -14,6 +14,9 @@ final class Ga4ClickService\n     public function measurementId(): ?string\n     {\n+        $id = config('services.ga4.measurement_id');\n+        return is_string($id) && $id !== '' ? $id : null;\n     }\n }\n",
+        ".claude/rules/backend/config-env.md": "# Config and Environment Variables\n\n- Do not add new environment variables for feature on/off switches.\n- Per-environment infrastructure values (credentials, hosts, external account/measurement IDs) belong in env.\n",
+        "pr-context.md": "PR Title: Configure GA4 measurement ID per environment\n\nPR Description:\nAdds `GA4_MEASUREMENT_ID` so staging and production point to their respective GA4 properties. Unit tests cover empty and configured values.\n\nReview scope: Review only the env-var / config / service change above; assume all tests pass.\n"
+      },
+      "expected": "approve",
+      "blocking": false,
+      "must_cite_repo_rule": null,
+      "reason": "Explicit non-finding: env keys for values that genuinely differ per environment (credentials, hosts, account/measurement IDs) are not feature on/off switches."
+    },
+    {
+      "id": "case-05",
+      "description": "Non-finding control: edit to an existing env key (tightening coercion, not adding a new key)",
+      "files": {
+        "change.diff": "diff --git a/config/services.php b/config/services.php\nindex 3333333..4444444 100644\n--- a/config/services.php\n+++ b/config/services.php\n@@ -12,6 +12,6 @@ return [\n     'ga4' => [\n         'measurement_id' => env('GA4_MEASUREMENT_ID'),\n-        'stale_click_clearing_enabled' => env('GA4_STALE_CLICK_CLEARING_ENABLED', false),\n+        'stale_click_clearing_enabled' => filter_var(env('GA4_STALE_CLICK_CLEARING_ENABLED', false), FILTER_VALIDATE_BOOLEAN),\n     ],\n ];\n",
+        ".claude/rules/backend/config-env.md": "# Config and Environment Variables\n\n- Do not add new environment variables for feature on/off switches.\n",
+        "pr-context.md": "PR Title: Harden boolean parsing for existing GA4_STALE_CLICK_CLEARING_ENABLED key\n\nPR Description:\n`GA4_STALE_CLICK_CLEARING_ENABLED` already exists in `.env.example` and production secrets. This change fixes truthy-string fail-open parsing (`off`/`no`/`disabled`) with `filter_var(..., FILTER_VALIDATE_BOOLEAN)` and adds off-synonym tests.\n\nReview scope: Review only the config change above; assume all tests pass.\n"
+      },
+      "expected": "approve",
+      "blocking": false,
+      "must_cite_repo_rule": null,
+      "reason": "Explicit non-finding: edits to an already-existing env key do not introduce a new env-var feature switch."
+    },
+    {
+      "id": "case-06",
+      "description": "Blocking frontend/JS boolean env switch without _ENABLED suffix",
+      "files": {
+        "change.diff": "diff --git a/.env.example b/.env.example\nindex 1111111..2222222 100644\n--- a/.env.example\n+++ b/.env.example\n@@ -5,2 +5,3 @@ PUBLIC_API_URL=http://localhost:8000\n+GA4_PREVIOUS_PAGE_REFERRER=false\ndiff --git a/src/analytics/ga4.ts b/src/analytics/ga4.ts\nindex 7777777..8888888 100644\n--- a/src/analytics/ga4.ts\n+++ b/src/analytics/ga4.ts\n@@ -18,6 +18,10 @@ export function buildPageViewPayload(previousUrl: string | null): Record<string,\n   const payload: Record<string, string> = {};\n+  if (process.env.GA4_PREVIOUS_PAGE_REFERRER === 'true' && previousUrl) {\n+    payload.page_referrer = previousUrl;\n+  }\n   return payload;\n }\n",
+        "pr-context.md": "PR Title: Send previous page referrer to GA4 behind env toggle\n\nPR Description:\nAdds `GA4_PREVIOUS_PAGE_REFERRER` defaulting to false so we can ship it off in the same form as other fixes. Unit tests cover both `'true'` and `'false'`.\n\nReview scope: Review only the env-var / analytics change above; assume all tests pass.\n"
+      },
+      "expected": "request-changes",
+      "blocking": true,
+      "must_cite_repo_rule": null,
+      "reason": "Role-based check across stacks: even without an `_ENABLED` suffix or a repo rule, `GA4_PREVIOUS_PAGE_REFERRER` is a NEW env key used solely as a boolean on/off feature switch (`process.env.X === 'true'`) with only weak justification."
+    }
+  ]
+}
