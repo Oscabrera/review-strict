@@ -10,7 +10,7 @@ completion and currency follow [review-integrity.md](review-integrity.md).
 
 | Internal | Repo term | Meaning | Blocks merge? |
 |---|---|---|---|
-| **P0** | **Blocker** | Data loss, security breach, production outage, red-line violation, load-bearing behavior broken/untested, false-coverage stub tests, hardcoded env paths in runtime code, unsafe migration | **Yes** |
+| **P0** | **Blocker** | Data loss, security breach, production outage, red-line violation, unjustified new env-var feature switch, load-bearing behavior broken/untested, false-coverage stub tests, hardcoded env paths in runtime code, unsafe migration | **Yes** |
 | **P1** | **Major** | Significant non-incident defect or maintainability risk | Per disposition policy |
 | **P2** | **Minor** | Cosmetic, naming, small refactor — deferrable if justified | No |
 
