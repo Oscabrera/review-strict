@@ -20,7 +20,7 @@ The durable sources below represent the repo's declared conventions and are the 
    - **Code standards** (strict types, PER/PSR-12, no fat controllers, FormRequest validation, N+1, `DB::transaction`, etc.) and **testing** rules (runner, e.g. Pest not `phpunit`; `RefreshDatabase` vs a persistent DB — **use what the repo says**).
    - Exact build/lint/static/test commands, base branch, branch/commit conventions.
 
-2. **`.claude/rules/*.md` and `.codex/rules/*.md`**, when present — read rules whose declared scopes match the reviewed files or planned changes. Include applicable nested `AGENTS.md` files. Pass the actual rule text and scope to the relevant lenses.
+2. **`.claude/rules/**/*.md` and `.codex/rules/**/*.md`**, when present — search recursively and read rules whose declared scopes match the reviewed files or planned changes. Include applicable nested `AGENTS.md` files. **Config/env trigger:** whenever `.env.example` (or `.env*`) or `config/**` appears in the diff, load the repo's env-var/config rule files (e.g. `.claude/rules/backend/config-env.md` or equivalent env/config rules) from the pinned head and inject them into `lens-architecture` (and `lens-security`). Pass the actual rule text and scope to the relevant lenses.
 
 3. **`.codex/skills/*/SKILL.md` and `.claude/skills/*/SKILL.md`** — relevant machine-adjacent conventions:
    - `coding-conventions` → concrete style/pattern targets.
